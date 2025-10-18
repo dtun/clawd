@@ -12,7 +12,7 @@ import { Platform as PlatformComponent } from '@/components/game/Platform';
 import { Background } from '@/components/game/Background';
 import { Obstacle as ObstacleComponent } from '@/components/game/Obstacle';
 import { PowerUp as PowerUpComponent } from '@/components/game/PowerUp';
-import { GAME_CONFIG, SCORING, VIEWPORT, PHYSICS } from '@/constants/game-config';
+import { GAME_CONFIG, SCORING, VIEWPORT, PHYSICS, SPAWN_RATES, COLLISION } from '@/constants/game-config';
 import { GameState, Platform, Obstacle, PowerUp, ActivePowerUp, Vector2D, AnimationState, EvolutionStage, ObstacleType, PowerUpType } from '@/types/game';
 import { random } from '@/utils/random';
 
@@ -167,7 +167,7 @@ export default function GameScreen() {
 
       // Spawn obstacles
       obstacleSpawnTimer.current += deltaTime;
-      if (obstacleSpawnTimer.current > 2) { // Spawn every 2 seconds
+      if (obstacleSpawnTimer.current > SPAWN_RATES.OBSTACLE_SPAWN_INTERVAL) {
         obstacleSpawnTimer.current = 0;
         const newObstacle = spawnObstacle(clawdPosition.x + SCREEN_WIDTH);
         if (newObstacle) {
@@ -182,11 +182,23 @@ export default function GameScreen() {
       const hasLinterShield = activePowerUps.some(p => p.type === 'linter');
       if (!hasLinterShield) {
         for (const obstacle of obstacles) {
+          // Apply collision forgiveness - reduce hitbox sizes
+          const clawdHitboxWidth = GAME_CONFIG.clawdWidth * COLLISION.CLAWD_HITBOX_REDUCTION;
+          const clawdHitboxHeight = GAME_CONFIG.clawdHeight * COLLISION.CLAWD_HITBOX_REDUCTION;
+          const obstacleHitboxWidth = obstacle.width * COLLISION.OBSTACLE_HITBOX_REDUCTION;
+          const obstacleHitboxHeight = obstacle.height * COLLISION.OBSTACLE_HITBOX_REDUCTION;
+
+          // Center the smaller hitboxes
+          const clawdHitboxX = clawdPosition.x + (GAME_CONFIG.clawdWidth - clawdHitboxWidth) / 2;
+          const clawdHitboxY = clawdPosition.y + (GAME_CONFIG.clawdHeight - clawdHitboxHeight) / 2;
+          const obstacleHitboxX = obstacle.position.x + (obstacle.width - obstacleHitboxWidth) / 2;
+          const obstacleHitboxY = obstacle.position.y + (obstacle.height - obstacleHitboxHeight) / 2;
+
           if (
-            clawdPosition.x + GAME_CONFIG.clawdWidth > obstacle.position.x &&
-            clawdPosition.x < obstacle.position.x + obstacle.width &&
-            clawdPosition.y + GAME_CONFIG.clawdHeight > obstacle.position.y &&
-            clawdPosition.y < obstacle.position.y + obstacle.height
+            clawdHitboxX + clawdHitboxWidth > obstacleHitboxX &&
+            clawdHitboxX < obstacleHitboxX + obstacleHitboxWidth &&
+            clawdHitboxY + clawdHitboxHeight > obstacleHitboxY &&
+            clawdHitboxY < obstacleHitboxY + obstacleHitboxHeight
           ) {
             // Hit obstacle - game over!
             setGameState('gameOver');
@@ -195,9 +207,22 @@ export default function GameScreen() {
         }
       }
 
+      // Prettier Boost: Destroy obstacles in path
+      const hasPrettierBoost = activePowerUps.some(p => p.type === 'prettier');
+      if (hasPrettierBoost) {
+        setObstacles(current =>
+          current.filter(obstacle => {
+            // Remove obstacles ahead of Clawd
+            const isAhead = obstacle.position.x > clawdPosition.x &&
+                           obstacle.position.x < clawdPosition.x + SCREEN_WIDTH * 0.5;
+            return !isAhead; // Keep only obstacles that aren't ahead
+          })
+        );
+      }
+
       // Spawn power-ups
       powerUpSpawnTimer.current += deltaTime;
-      if (powerUpSpawnTimer.current > 5) { // Spawn every 5 seconds
+      if (powerUpSpawnTimer.current > SPAWN_RATES.POWERUP_SPAWN_INTERVAL) {
         powerUpSpawnTimer.current = 0;
         const newPowerUp = spawnPowerUp(clawdPosition.x + SCREEN_WIDTH);
         if (newPowerUp) {

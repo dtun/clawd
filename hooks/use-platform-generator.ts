@@ -12,7 +12,6 @@ export function usePlatformGenerator() {
   });
 
   const [nextPlatformId, setNextPlatformId] = useState(10);
-  const [lastPlatformX, setLastPlatformX] = useState(0);
 
   /**
    * Update platforms based on camera position
@@ -44,9 +43,6 @@ export function usePlatformGenerator() {
         );
 
         setNextPlatformId((id) => id + newPlatforms.length);
-        setLastPlatformX(
-          newPlatforms[newPlatforms.length - 1]?.position.x || rightmostPlatform
-        );
 
         return [...visible, ...newPlatforms];
       }
@@ -58,7 +54,6 @@ export function usePlatformGenerator() {
   const reset = useCallback(() => {
     setPlatforms(generateInitialPlatforms());
     setNextPlatformId(10);
-    setLastPlatformX(0);
   }, []);
 
   return {

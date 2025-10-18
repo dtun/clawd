@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { PowerUp as PowerUpType } from '@/types/game';
-import Svg, { Rect, Circle as SvgCircle, Path, G } from 'react-native-svg';
+import Svg, { Rect, Path, G } from 'react-native-svg';
 
 interface PowerUpProps {
   powerUp: PowerUpType;
@@ -158,11 +158,12 @@ function GitCommitSprite() {
 /**
  * Helper component for SVG Circle
  */
-function Circle({ cx, cy, r, fill }: { cx: number; cy: number; r: number; fill: string }) {
+function Circle({ cx, cy, r, fill, opacity }: { cx: number; cy: number; r: number; fill: string; opacity?: number }) {
   return (
     <Path
       d={`M ${cx},${cy - r} A ${r},${r} 0 1,1 ${cx - 0.1},${cy - r} Z`}
       fill={fill}
+      opacity={opacity}
     />
   );
 }

@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   StyleSheet,
@@ -12,7 +12,7 @@ import { usePhysics } from '@/hooks/use-physics';
 import { usePlatformGenerator } from '@/hooks/use-platform-generator';
 import { Clawd } from '@/components/game/Clawd';
 import { Platform } from '@/components/game/Platform';
-import { GAME_CONFIG, SCORING, VIEWPORT } from '@/constants/game-config';
+import { SCORING, VIEWPORT } from '@/constants/game-config';
 import { GameState } from '@/types/game';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');

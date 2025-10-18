@@ -22,7 +22,7 @@ export default function HomeScreen() {
             As your Claude valiantly compiled, linted, and reformatted through the chaos, bits of corrupted code began sticking to it like digital barnacles.
           </Text>
           <Text style={styles.storyText}>
-            It may look a little rough around the edges, but that's because it's earned those pixels. Your Claude has seen things. It's ready for whatever your React Native app throws at it.
+            It may look a little rough around the edges, but that&apos;s because it&apos;s earned those pixels. Your Claude has seen things. It&apos;s ready for whatever your React Native app throws at it.
           </Text>
         </View>
 

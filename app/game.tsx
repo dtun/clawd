@@ -45,10 +45,20 @@ export default function GameScreen() {
   const [powerUps, setPowerUps] = useState<PowerUp[]>([]);
   const [activePowerUps, setActivePowerUps] = useState<ActivePowerUp[]>([]);
 
-  const rafRef = useRef<number>();
+  const rafRef = useRef<number>(0);
   const lastTimeRef = useRef<number>(0);
   const obstacleSpawnTimer = useRef<number>(0);
   const powerUpSpawnTimer = useRef<number>(0);
+
+  // Refs for game loop to avoid stale closures
+  const obstaclesRef = useRef<Obstacle[]>([]);
+  const powerUpsRef = useRef<PowerUp[]>([]);
+  const activePowerUpsRef = useRef<ActivePowerUp[]>([]);
+
+  // Keep refs in sync with state
+  useEffect(() => { obstaclesRef.current = obstacles; }, [obstacles]);
+  useEffect(() => { powerUpsRef.current = powerUps; }, [powerUps]);
+  useEffect(() => { activePowerUpsRef.current = activePowerUps; }, [activePowerUps]);
 
   // Jump charge start (press down)
   const handlePressIn = useCallback(() => {
@@ -204,9 +214,9 @@ export default function GameScreen() {
       setObstacles(current => current.filter(o => o.position.x > cameraX - 200));
 
       // Check obstacle collision (unless invincible from linter shield)
-      const hasLinterShield = activePowerUps.some(p => p.type === 'linter');
+      const hasLinterShield = activePowerUpsRef.current.some(p => p.type === 'linter');
       if (!hasLinterShield) {
-        for (const obstacle of obstacles) {
+        for (const obstacle of obstaclesRef.current) {
           // Apply collision forgiveness - reduce hitbox sizes
           const clawdHitboxWidth = GAME_CONFIG.clawdWidth * COLLISION.CLAWD_HITBOX_REDUCTION;
           const clawdHitboxHeight = GAME_CONFIG.clawdHeight * COLLISION.CLAWD_HITBOX_REDUCTION;
@@ -233,7 +243,7 @@ export default function GameScreen() {
       }
 
       // Prettier Boost: Destroy obstacles in path
-      const hasPrettierBoost = activePowerUps.some(p => p.type === 'prettier');
+      const hasPrettierBoost = activePowerUpsRef.current.some(p => p.type === 'prettier');
       if (hasPrettierBoost) {
         setObstacles(current =>
           current.filter(obstacle => {
@@ -259,7 +269,7 @@ export default function GameScreen() {
       setPowerUps(current => current.filter(p => p.position.x > cameraX - 200 && !p.collected));
 
       // Check power-up collection
-      for (const powerUp of powerUps) {
+      for (const powerUp of powerUpsRef.current) {
         if (
           !powerUp.collected &&
           clawdPosition.x + GAME_CONFIG.clawdWidth > powerUp.position.x &&

@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { Obstacle as ObstacleType } from '@/types/game';
-import Svg, { Rect, Text as SvgText, Path, G } from 'react-native-svg';
+import Svg, { Rect, Path, G } from 'react-native-svg';
 
 interface ObstacleProps {
   obstacle: ObstacleType;

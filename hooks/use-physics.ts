@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
-import { Vector2D, ClawdState, Platform, AnimationState, EvolutionStage } from '@/types/game';
-import { PHYSICS, GAME_CONFIG, VIEWPORT } from '@/constants/game-config';
+import { ClawdState, Platform, AnimationState, EvolutionStage } from '@/types/game';
+import { PHYSICS, GAME_CONFIG } from '@/constants/game-config';
 import { applyGravity, updatePosition, isOnGround, resolvePlatformCollision } from '@/utils/physics';
 
 /**

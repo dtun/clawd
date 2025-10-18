@@ -76,6 +76,10 @@ export interface GameConfig {
   clawdWidth: number;
   clawdHeight: number;
   jumpVelocity: number;
+  maxJumpVelocity: number;
+  jumpChargeRate: number;
+  minJumpHoldTime: number;
+  maxJumpHoldTime: number;
   runSpeed: number;
   swimSpeed: number;
   platformHeight: number;

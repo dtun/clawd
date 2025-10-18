@@ -1,9 +1,8 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
-import { Platform as PlatformType, Environment } from '@/types/game';
-import { GAME_CONFIG } from '@/constants/game-config';
-import Svg, { Rect, Pattern, Defs } from 'react-native-svg';
+import { Platform as PlatformType } from '@/types/game';
+import Svg, { Rect } from 'react-native-svg';
 
 interface PlatformProps {
   platform: PlatformType;

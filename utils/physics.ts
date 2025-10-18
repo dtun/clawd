@@ -1,4 +1,4 @@
-import { Vector2D, AABB, CollisionResult } from '@/types/game';
+import { Vector2D, AABB } from '@/types/game';
 
 /**
  * Physics utility functions for Clawd game

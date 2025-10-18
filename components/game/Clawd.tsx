@@ -1,13 +1,13 @@
 import React from 'react';
-import { View, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   withTiming,
 } from 'react-native-reanimated';
-import { ClawdState, EvolutionStage, AnimationState } from '@/types/game';
+import { EvolutionStage, AnimationState } from '@/types/game';
 import { GAME_CONFIG } from '@/constants/game-config';
 import { COLOR_PALETTES } from '@/constants/sprites';
-import Svg, { Rect, Circle, Path } from 'react-native-svg';
+import Svg, { Rect } from 'react-native-svg';
 
 interface ClawdProps {
   position: { x: number; y: number };

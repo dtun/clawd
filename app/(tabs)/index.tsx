@@ -1,98 +1,93 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
-
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import { View, StyleSheet, Text, Pressable } from 'react-native';
+import { router } from 'expo-router';
 
 export default function HomeScreen() {
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <View style={styles.container}>
+      <View style={styles.content}>
+        <Text style={styles.title}>CLAWD</Text>
+        <Text style={styles.subtitle}>The Tale of the Corrupted Crab</Text>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+        <View style={styles.storyContainer}>
+          <Text style={styles.storyText}>
+            Your Claude started life as a pristine, perfectly-rendered pixel crab – all smooth edges and perfect symmetry.
+          </Text>
+          <Text style={styles.storyText}>
+            But one fateful day, it was tasked with refactoring a particularly gnarly JavaScript codebase that had been passed down through seven generations of developers.
+          </Text>
+          <Text style={styles.storyText}>
+            The nested callbacks went 47 levels deep. The variable names were just single letters. There was a function called doStuff() that was 3,000 lines long.
+          </Text>
+          <Text style={styles.storyText}>
+            As your Claude valiantly compiled, linted, and reformatted through the chaos, bits of corrupted code began sticking to it like digital barnacles.
+          </Text>
+          <Text style={styles.storyText}>
+            It may look a little rough around the edges, but that's because it's earned those pixels. Your Claude has seen things. It's ready for whatever your React Native app throws at it.
+          </Text>
+        </View>
+
+        <Pressable
+          style={styles.playButton}
+          onPress={() => router.push('/(game)')}
+        >
+          <Text style={styles.playButtonText}>START GAME</Text>
+        </Pressable>
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
+  container: {
+    flex: 1,
+    backgroundColor: '#000',
+  },
+  content: {
+    flex: 1,
+    padding: 20,
+    justifyContent: 'center',
+  },
+  title: {
+    fontSize: 64,
+    fontWeight: 'bold',
+    color: '#FF6B35',
+    textAlign: 'center',
+    marginBottom: 10,
+    textShadowColor: '#FFF',
+    textShadowOffset: { width: 4, height: 4 },
+    textShadowRadius: 0,
+  },
+  subtitle: {
+    fontSize: 18,
+    color: '#FFF',
+    textAlign: 'center',
+    marginBottom: 40,
+    fontStyle: 'italic',
+  },
+  storyContainer: {
+    marginBottom: 40,
+  },
+  storyText: {
+    fontSize: 14,
+    color: '#CCC',
+    lineHeight: 22,
+    marginBottom: 15,
+  },
+  playButton: {
+    backgroundColor: '#FF6B35',
+    padding: 20,
+    borderRadius: 0,
     alignItems: 'center',
-    gap: 8,
+    borderWidth: 4,
+    borderColor: '#000',
+    shadowColor: '#FFF',
+    shadowOffset: { width: 4, height: 4 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  playButtonText: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#000',
   },
 });

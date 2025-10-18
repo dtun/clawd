@@ -64,8 +64,8 @@ export const VIEWPORT = {
  * Collision hitbox adjustments
  */
 export const COLLISION = {
-  CLAWD_HITBOX_REDUCTION: 0.8, // 80% of sprite size for more forgiving collision
-  OBSTACLE_HITBOX_REDUCTION: 0.9,
+  CLAWD_HITBOX_REDUCTION: 0.7, // 70% of sprite size for more forgiving collision
+  OBSTACLE_HITBOX_REDUCTION: 0.8, // 80% of obstacle size (was 0.9)
   PLATFORM_HITBOX_EXPANSION: 1.1, // Slightly larger for easier landing
 } as const;
 
@@ -90,11 +90,13 @@ export const SCORING = {
 } as const;
 
 /**
- * Spawn rates (per second)
+ * Spawn rates (seconds between spawns)
  */
 export const SPAWN_RATES = {
-  BASE_OBSTACLE_RATE: 0.5, // 0.5 obstacles per second
-  BASE_POWERUP_RATE: 0.1, // 0.1 powerups per second
+  OBSTACLE_SPAWN_INTERVAL: 3.5, // Spawn obstacle every 3.5 seconds (was 2s)
+  POWERUP_SPAWN_INTERVAL: 4, // Spawn power-up every 4 seconds (was 5s)
+  BASE_OBSTACLE_RATE: 0.5, // Legacy: 0.5 obstacles per second
+  BASE_POWERUP_RATE: 0.1, // Legacy: 0.1 powerups per second
   MAX_OBSTACLE_RATE: 2.0,
   MAX_POWERUP_RATE: 0.3,
 } as const;

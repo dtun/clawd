@@ -9,8 +9,10 @@ import {
 } from 'react-native';
 import { Clawd } from '@/components/game/Clawd';
 import { Platform as PlatformComponent } from '@/components/game/Platform';
+import { Background } from '@/components/game/Background';
+import { Obstacle as ObstacleComponent } from '@/components/game/Obstacle';
 import { GAME_CONFIG, SCORING, VIEWPORT, PHYSICS } from '@/constants/game-config';
-import { GameState, Platform, Vector2D, AnimationState, EvolutionStage } from '@/types/game';
+import { GameState, Platform, Obstacle, Vector2D, AnimationState, EvolutionStage, ObstacleType } from '@/types/game';
 import { random } from '@/utils/random';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -31,8 +33,12 @@ export default function GameScreen() {
   // Platforms
   const [platforms, setPlatforms] = useState<Platform[]>(() => generateInitialPlatforms());
 
+  // Obstacles
+  const [obstacles, setObstacles] = useState<Obstacle[]>([]);
+
   const rafRef = useRef<number>();
   const lastTimeRef = useRef<number>(0);
+  const obstacleSpawnTimer = useRef<number>(0);
 
   // Jump handler
   const handleJump = useCallback(() => {
@@ -52,6 +58,8 @@ export default function GameScreen() {
       setScore(0);
       setCameraX(0);
       setPlatforms(generateInitialPlatforms());
+      setObstacles([]);
+      obstacleSpawnTimer.current = 0;
       setGameState('playing');
     }
   }, [gameState, isOnGround]);
@@ -84,6 +92,7 @@ export default function GameScreen() {
 
         // Check platform collision
         let onGround = false;
+        let isSwimming = false;
         for (const platform of platforms) {
           if (
             newPos.x + GAME_CONFIG.clawdWidth > platform.position.x &&
@@ -94,8 +103,13 @@ export default function GameScreen() {
           ) {
             // Land on platform
             newPos.y = platform.position.y - GAME_CONFIG.clawdHeight;
-            setClawdVelocity(v => ({ ...v, y: 0 }));
+            setClawdVelocity(v => {
+              // Different velocity for ocean vs land
+              const xVel = platform.type === 'ocean' ? PHYSICS.SWIM_SPEED : PHYSICS.RUN_SPEED;
+              return { x: xVel, y: 0 };
+            });
             onGround = true;
+            isSwimming = platform.type === 'ocean';
             break;
           }
         }
@@ -103,7 +117,9 @@ export default function GameScreen() {
         setIsOnGround(onGround);
 
         // Update animation
-        if (clawdVelocity.y < -50) {
+        if (isSwimming) {
+          setAnimationState('swim');
+        } else if (clawdVelocity.y < -50) {
           setAnimationState('jump');
         } else if (clawdVelocity.y > 50) {
           setAnimationState('fall');
@@ -142,6 +158,33 @@ export default function GameScreen() {
       // Remove old platforms
       setPlatforms(current => current.filter(p => p.position.x + p.width > cameraX - 200));
 
+      // Spawn obstacles
+      obstacleSpawnTimer.current += deltaTime;
+      if (obstacleSpawnTimer.current > 2) { // Spawn every 2 seconds
+        obstacleSpawnTimer.current = 0;
+        const newObstacle = spawnObstacle(clawdPosition.x + SCREEN_WIDTH);
+        if (newObstacle) {
+          setObstacles(current => [...current, newObstacle]);
+        }
+      }
+
+      // Remove old obstacles
+      setObstacles(current => current.filter(o => o.position.x > cameraX - 200));
+
+      // Check obstacle collision
+      for (const obstacle of obstacles) {
+        if (
+          clawdPosition.x + GAME_CONFIG.clawdWidth > obstacle.position.x &&
+          clawdPosition.x < obstacle.position.x + obstacle.width &&
+          clawdPosition.y + GAME_CONFIG.clawdHeight > obstacle.position.y &&
+          clawdPosition.y < obstacle.position.y + obstacle.height
+        ) {
+          // Hit obstacle - game over!
+          setGameState('gameOver');
+          break;
+        }
+      }
+
       rafRef.current = requestAnimationFrame(gameLoop);
     };
 
@@ -159,12 +202,17 @@ export default function GameScreen() {
       <StatusBar hidden />
 
       <Pressable style={styles.gameArea} onPress={handleJump}>
-        {/* Sky background */}
-        <View style={styles.sky} />
+        {/* Parallax Background */}
+        <Background cameraX={cameraX} />
 
         {/* Platforms */}
         {platforms.map((platform) => (
           <PlatformComponent key={platform.id} platform={platform} cameraX={cameraX} />
+        ))}
+
+        {/* Obstacles */}
+        {obstacles.map((obstacle) => (
+          <ObstacleComponent key={obstacle.id} obstacle={obstacle} cameraX={cameraX} />
         ))}
 
         {/* Clawd */}
@@ -286,18 +334,46 @@ function generatePlatforms(startX: number, endX: number): Platform[] {
   return platforms;
 }
 
+/**
+ * Spawn a new obstacle at given X position
+ */
+function spawnObstacle(xPosition: number): Obstacle | null {
+  const obstacleTypes: ObstacleType[] = ['semicolon', 'bracket', 'undefined', 'formatChaos'];
+  const type = random.pick(obstacleTypes);
+
+  let width = 24;
+  let height = 32;
+
+  if (type === 'bracket') {
+    width = 32;
+    height = 48;
+  } else if (type === 'undefined') {
+    width = 80;
+    height = 32;
+  } else if (type === 'formatChaos') {
+    width = 48;
+    height = 48;
+  }
+
+  const y = random.nextInt(SCREEN_HEIGHT - 350, SCREEN_HEIGHT - 150);
+
+  return {
+    id: String(Date.now() + Math.random()),
+    position: { x: xPosition, y },
+    width,
+    height,
+    type,
+  };
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#87CEEB',
+    backgroundColor: '#000',
   },
   gameArea: {
     flex: 1,
     position: 'relative',
-  },
-  sky: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: '#87CEEB',
   },
   clawdContainer: {
     position: 'absolute',

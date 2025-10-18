@@ -11,8 +11,9 @@ import { Clawd } from '@/components/game/Clawd';
 import { Platform as PlatformComponent } from '@/components/game/Platform';
 import { Background } from '@/components/game/Background';
 import { Obstacle as ObstacleComponent } from '@/components/game/Obstacle';
+import { PowerUp as PowerUpComponent } from '@/components/game/PowerUp';
 import { GAME_CONFIG, SCORING, VIEWPORT, PHYSICS } from '@/constants/game-config';
-import { GameState, Platform, Obstacle, Vector2D, AnimationState, EvolutionStage, ObstacleType } from '@/types/game';
+import { GameState, Platform, Obstacle, PowerUp, ActivePowerUp, Vector2D, AnimationState, EvolutionStage, ObstacleType, PowerUpType } from '@/types/game';
 import { random } from '@/utils/random';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -36,9 +37,14 @@ export default function GameScreen() {
   // Obstacles
   const [obstacles, setObstacles] = useState<Obstacle[]>([]);
 
+  // Power-ups
+  const [powerUps, setPowerUps] = useState<PowerUp[]>([]);
+  const [activePowerUps, setActivePowerUps] = useState<ActivePowerUp[]>([]);
+
   const rafRef = useRef<number>();
   const lastTimeRef = useRef<number>(0);
   const obstacleSpawnTimer = useRef<number>(0);
+  const powerUpSpawnTimer = useRef<number>(0);
 
   // Jump handler
   const handleJump = useCallback(() => {
@@ -57,7 +63,10 @@ export default function GameScreen() {
       setCameraX(0);
       setPlatforms(generateInitialPlatforms());
       setObstacles([]);
+      setPowerUps([]);
+      setActivePowerUps([]);
       obstacleSpawnTimer.current = 0;
+      powerUpSpawnTimer.current = 0;
       setGameState('playing');
     }
   }, [gameState, isOnGround]);
@@ -169,19 +178,68 @@ export default function GameScreen() {
       // Remove old obstacles
       setObstacles(current => current.filter(o => o.position.x > cameraX - 200));
 
-      // Check obstacle collision
-      for (const obstacle of obstacles) {
-        if (
-          clawdPosition.x + GAME_CONFIG.clawdWidth > obstacle.position.x &&
-          clawdPosition.x < obstacle.position.x + obstacle.width &&
-          clawdPosition.y + GAME_CONFIG.clawdHeight > obstacle.position.y &&
-          clawdPosition.y < obstacle.position.y + obstacle.height
-        ) {
-          // Hit obstacle - game over!
-          setGameState('gameOver');
-          break;
+      // Check obstacle collision (unless invincible from linter shield)
+      const hasLinterShield = activePowerUps.some(p => p.type === 'linter');
+      if (!hasLinterShield) {
+        for (const obstacle of obstacles) {
+          if (
+            clawdPosition.x + GAME_CONFIG.clawdWidth > obstacle.position.x &&
+            clawdPosition.x < obstacle.position.x + obstacle.width &&
+            clawdPosition.y + GAME_CONFIG.clawdHeight > obstacle.position.y &&
+            clawdPosition.y < obstacle.position.y + obstacle.height
+          ) {
+            // Hit obstacle - game over!
+            setGameState('gameOver');
+            break;
+          }
         }
       }
+
+      // Spawn power-ups
+      powerUpSpawnTimer.current += deltaTime;
+      if (powerUpSpawnTimer.current > 5) { // Spawn every 5 seconds
+        powerUpSpawnTimer.current = 0;
+        const newPowerUp = spawnPowerUp(clawdPosition.x + SCREEN_WIDTH);
+        if (newPowerUp) {
+          setPowerUps(current => [...current, newPowerUp]);
+        }
+      }
+
+      // Remove old power-ups
+      setPowerUps(current => current.filter(p => p.position.x > cameraX - 200 && !p.collected));
+
+      // Check power-up collection
+      for (const powerUp of powerUps) {
+        if (
+          !powerUp.collected &&
+          clawdPosition.x + GAME_CONFIG.clawdWidth > powerUp.position.x &&
+          clawdPosition.x < powerUp.position.x + 32 &&
+          clawdPosition.y + GAME_CONFIG.clawdHeight > powerUp.position.y &&
+          clawdPosition.y < powerUp.position.y + 32
+        ) {
+          // Collect power-up!
+          setPowerUps(current =>
+            current.map(p => p.id === powerUp.id ? { ...p, collected: true } : p)
+          );
+
+          // Activate power-up effect
+          const duration = powerUp.type === 'linter' ? 5000 :
+                          powerUp.type === 'prettier' ? 3000 :
+                          powerUp.type === 'eslint' ? 4000 : Infinity;
+
+          setActivePowerUps(current => [
+            ...current.filter(p => p.type !== powerUp.type), // Replace if same type
+            { type: powerUp.type, remainingTime: duration }
+          ]);
+        }
+      }
+
+      // Update active power-up timers
+      setActivePowerUps(current =>
+        current
+          .map(p => ({ ...p, remainingTime: p.remainingTime - deltaTime * 1000 }))
+          .filter(p => p.remainingTime > 0 || p.remainingTime === Infinity)
+      );
 
       rafRef.current = requestAnimationFrame(gameLoop);
     };
@@ -213,6 +271,11 @@ export default function GameScreen() {
           <ObstacleComponent key={obstacle.id} obstacle={obstacle} cameraX={cameraX} />
         ))}
 
+        {/* Power-ups */}
+        {powerUps.map((powerUp) => (
+          <PowerUpComponent key={powerUp.id} powerUp={powerUp} cameraX={cameraX} />
+        ))}
+
         {/* Clawd */}
         <View style={styles.clawdContainer}>
           <Clawd
@@ -227,10 +290,22 @@ export default function GameScreen() {
 
         {/* HUD */}
         <View style={styles.hud}>
-          <Text style={styles.scoreText}>Score: {score}</Text>
-          <Text style={styles.stageText}>
-            Stage: {evolutionStage.toUpperCase()}
-          </Text>
+          <View>
+            <Text style={styles.scoreText}>Score: {score}</Text>
+            <Text style={styles.stageText}>
+              Stage: {evolutionStage.toUpperCase()}
+            </Text>
+          </View>
+          {activePowerUps.length > 0 && (
+            <View style={styles.powerUpsDisplay}>
+              {activePowerUps.map((powerUp, index) => (
+                <Text key={index} style={styles.activePowerUpText}>
+                  {powerUp.type.toUpperCase()}
+                  {powerUp.remainingTime !== Infinity && ` (${Math.ceil(powerUp.remainingTime / 1000)}s)`}
+                </Text>
+              ))}
+            </View>
+          )}
         </View>
 
         {/* Game Over */}
@@ -333,6 +408,23 @@ function generatePlatforms(startX: number, endX: number): Platform[] {
 }
 
 /**
+ * Spawn a new power-up at given X position
+ */
+function spawnPowerUp(xPosition: number): PowerUp | null {
+  const powerUpTypes: PowerUpType[] = ['linter', 'prettier', 'eslint', 'git'];
+  const type = random.pick(powerUpTypes);
+
+  const y = random.nextInt(SCREEN_HEIGHT - 350, SCREEN_HEIGHT - 150);
+
+  return {
+    id: String(Date.now() + Math.random()),
+    position: { x: xPosition, y },
+    type,
+    collected: false,
+  };
+}
+
+/**
  * Spawn a new obstacle at given X position
  */
 function spawnObstacle(xPosition: number): Obstacle | null {
@@ -387,6 +479,18 @@ const styles = StyleSheet.create({
     right: 20,
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  powerUpsDisplay: {
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    padding: 8,
+    borderRadius: 4,
+  },
+  activePowerUpText: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: '#00FF00',
+    marginBottom: 4,
   },
   scoreText: {
     fontSize: 20,

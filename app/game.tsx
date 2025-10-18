@@ -42,11 +42,9 @@ export default function GameScreen() {
 
   // Jump handler
   const handleJump = useCallback(() => {
-    console.log('Jump pressed! isOnGround:', isOnGround);
     if (gameState === 'playing' && isOnGround) {
       setClawdVelocity(v => ({ ...v, y: PHYSICS.JUMP_VELOCITY }));
       setIsOnGround(false);
-      console.log('Jump executed!');
     } else if (gameState === 'gameOver') {
       // Restart
       const startY = SCREEN_HEIGHT - 100 - GAME_CONFIG.clawdHeight;

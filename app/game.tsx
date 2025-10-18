@@ -31,6 +31,10 @@ export default function GameScreen() {
   const [animationState, setAnimationState] = useState<AnimationState>('run');
   const [isOnGround, setIsOnGround] = useState(true);
 
+  // Jump charging
+  const [isChargingJump, setIsChargingJump] = useState(false);
+  const jumpPressStartTime = useRef<number>(0);
+
   // Platforms
   const [platforms, setPlatforms] = useState<Platform[]>(() => generateInitialPlatforms());
 
@@ -46,11 +50,29 @@ export default function GameScreen() {
   const obstacleSpawnTimer = useRef<number>(0);
   const powerUpSpawnTimer = useRef<number>(0);
 
-  // Jump handler
-  const handleJump = useCallback(() => {
+  // Jump charge start (press down)
+  const handlePressIn = useCallback(() => {
     if (gameState === 'playing' && isOnGround) {
-      setClawdVelocity(v => ({ ...v, y: PHYSICS.JUMP_VELOCITY }));
+      setIsChargingJump(true);
+      jumpPressStartTime.current = Date.now();
+    }
+  }, [gameState, isOnGround]);
+
+  // Jump execute (release)
+  const handlePressOut = useCallback(() => {
+    if (gameState === 'playing' && isOnGround && isChargingJump) {
+      // Calculate hold duration
+      const holdDuration = (Date.now() - jumpPressStartTime.current) / 1000;
+      const clampedDuration = Math.min(holdDuration, GAME_CONFIG.maxJumpHoldTime);
+
+      // Interpolate jump velocity based on hold time
+      const jumpPower = GAME_CONFIG.jumpVelocity +
+        (GAME_CONFIG.maxJumpVelocity - GAME_CONFIG.jumpVelocity) *
+        (clampedDuration / GAME_CONFIG.maxJumpHoldTime);
+
+      setClawdVelocity(v => ({ ...v, y: jumpPower }));
       setIsOnGround(false);
+      setIsChargingJump(false);
     } else if (gameState === 'gameOver') {
       // Restart
       const startY = SCREEN_HEIGHT - 100 - GAME_CONFIG.clawdHeight;
@@ -65,11 +87,14 @@ export default function GameScreen() {
       setObstacles([]);
       setPowerUps([]);
       setActivePowerUps([]);
+      setIsChargingJump(false);
       obstacleSpawnTimer.current = 0;
       powerUpSpawnTimer.current = 0;
       setGameState('playing');
+    } else {
+      setIsChargingJump(false);
     }
-  }, [gameState, isOnGround]);
+  }, [gameState, isOnGround, isChargingJump]);
 
   // Game loop
   useEffect(() => {
@@ -282,7 +307,7 @@ export default function GameScreen() {
     <View style={styles.container}>
       <StatusBar hidden />
 
-      <Pressable style={styles.gameArea} onPress={handleJump}>
+      <Pressable style={styles.gameArea} onPressIn={handlePressIn} onPressOut={handlePressOut}>
         {/* Parallax Background */}
         <Background cameraX={cameraX} />
 
@@ -345,7 +370,7 @@ export default function GameScreen() {
         {/* Instructions */}
         {score < 10 && gameState === 'playing' && (
           <View style={styles.instructionsContainer}>
-            <Text style={styles.instructionsText}>TAP TO JUMP</Text>
+            <Text style={styles.instructionsText}>HOLD TO JUMP HIGHER</Text>
           </View>
         )}
       </Pressable>

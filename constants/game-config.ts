@@ -17,7 +17,11 @@ export const GAME_CONFIG: GameConfig = {
   clawdHeight: 32,
 
   // Movement
-  jumpVelocity: -400, // px/s (negative = up)
+  jumpVelocity: -400, // px/s (negative = up) - minimum jump
+  maxJumpVelocity: -600, // px/s - maximum jump when held
+  jumpChargeRate: 800, // px/s² - how fast jump power increases
+  minJumpHoldTime: 0, // seconds - immediate jump
+  maxJumpHoldTime: 0.3, // seconds - max hold time for full jump
   runSpeed: 200, // px/s (land)
   swimSpeed: 120, // px/s (ocean)
 
